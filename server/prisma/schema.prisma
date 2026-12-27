@@ -1,0 +1,242 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  SUPER_ADMIN
+  ADMIN
+  CONSULTANT
+  CLIENT
+  PARTNER
+}
+
+enum BusinessSize {
+  MICRO
+  SMALL
+  MEDIUM
+  LARGE
+}
+
+enum BusinessStatus {
+  POTENTIAL
+  ACTIVE
+  INACTIVE
+}
+
+enum Stage {
+  NEW
+  CONTACTED
+  MEETING
+  OFFER
+  CONTRACTED
+  LOST
+}
+
+enum Source {
+  PARTNER
+  PHONE
+  SMS
+  SOCIAL
+  CAMPAIGN
+  RECOMMENDATION
+  IMPORT
+  WEB
+}
+
+enum ActivityType {
+  CALL
+  EMAIL
+  SMS
+  VIBER
+  WHATSAPP
+  SOCIAL
+  MEETING
+  NOTE
+  SYSTEM
+}
+
+enum TaskType {
+  TASK
+  MEETING
+  FOLLOW_UP
+}
+
+enum ApplicationStatus {
+  INTERESTED
+  PREPARING
+  SUBMITTED
+  APPROVED
+  REJECTED
+}
+
+enum RequestStatus {
+  NEW
+  IN_PROGRESS
+  DONE
+}
+
+model User {
+  id           Int        @id @default(autoincrement())
+  name         String
+  email        String     @unique
+  passwordHash String
+  role         Role
+  business     Business?  @relation("ClientUsers", fields: [businessId], references: [id], onDelete: Cascade)
+  businessId   Int?
+  partner      Partner?   @relation(fields: [partnerId], references: [id], onDelete: Cascade)
+  partnerId    Int?
+  owned        Business[] @relation("Owner")
+  tasks        Task[]
+  activities   Activity[]
+  refreshTokens RefreshToken[]
+  notifications Notification[]
+}
+
+model Notification {
+  id         Int       @id @default(autoincrement())
+  title      String
+  body       String
+  readAt     DateTime?
+  createdAt  DateTime  @default(now())
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId     Int
+  // Plotësohet vetëm për stafin, që njoftimi të hapë profilin e biznesit.
+  business   Business? @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  businessId Int?
+
+  @@index([userId, createdAt])
+}
+
+/// Një rresht për çdo refresh token. `familyId` lidh të gjithë tokenët e një kyçjeje.
+model RefreshToken {
+  id        String    @id @db.Uuid
+  familyId  String    @db.Uuid
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId    Int
+  expiresAt DateTime
+  rotatedAt DateTime?
+
+  @@index([familyId])
+  @@index([userId])
+}
+
+model Partner {
+  id        Int        @id @default(autoincrement())
+  name      String
+  category  String
+  code      String     @unique
+  users     User[]
+  referrals Business[]
+}
+
+model Business {
+  id               Int              @id @default(autoincrement())
+  nui              String           @unique
+  name             String
+  sector           String
+  municipality     String
+  activity         String           @default("")
+  size             BusinessSize
+  status           BusinessStatus   @default(POTENTIAL)
+  stage            Stage            @default(NEW)
+  source           Source
+  investmentNeed   String           @default("")
+  investmentAmount Int?
+  unsubscribed     Boolean          @default(false)
+  // Autorizimi i klientit: pa të, partneri sheh vetëm statusin e kufizuar.
+  shareWithPartner Boolean          @default(false)
+  owner            User?            @relation("Owner", fields: [ownerId], references: [id], onDelete: SetNull)
+  ownerId          Int?
+  referredBy       Partner?         @relation(fields: [referredById], references: [id], onDelete: SetNull)
+  referredById     Int?
+  createdAt        DateTime         @default(now())
+  users            User[]           @relation("ClientUsers")
+  contacts         Contact[]
+  activities       Activity[]
+  tasks            Task[]
+  applications     Application[]
+  requests         ServiceRequest[]
+  notifications    Notification[]
+
+  @@index([sector])
+  @@index([municipality])
+  @@index([stage])
+}
+
+model Contact {
+  id         Int      @id @default(autoincrement())
+  name       String
+  position   String   @default("")
+  phone      String   @default("")
+  email      String   @default("")
+  business   Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  businessId Int
+}
+
+model Activity {
+  id         Int          @id @default(autoincrement())
+  type       ActivityType
+  summary    String
+  createdAt  DateTime     @default(now())
+  business   Business     @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  businessId Int
+  user       User?        @relation(fields: [userId], references: [id], onDelete: SetNull)
+  userId     Int?
+
+  @@index([businessId, createdAt])
+}
+
+model Task {
+  id         Int       @id @default(autoincrement())
+  title      String
+  type       TaskType  @default(TASK)
+  dueAt      DateTime
+  done       Boolean   @default(false)
+  business   Business? @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  businessId Int?
+  assignee   User      @relation(fields: [assigneeId], references: [id], onDelete: Cascade)
+  assigneeId Int
+}
+
+model Grant {
+  id             Int            @id @default(autoincrement())
+  title          String
+  institution    String
+  description    String
+  // Listë e zbrazët = kriteri nuk kufizon askënd.
+  sectors        String[]
+  municipalities String[]
+  sizes          BusinessSize[]
+  minAmount      Int
+  maxAmount      Int
+  deadline       DateTime
+  applications   Application[]
+}
+
+model Application {
+  id         Int               @id @default(autoincrement())
+  status     ApplicationStatus @default(INTERESTED)
+  createdAt  DateTime          @default(now())
+  updatedAt  DateTime          @updatedAt
+  business   Business          @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  businessId Int
+  grant      Grant             @relation(fields: [grantId], references: [id], onDelete: Cascade)
+  grantId    Int
+
+  @@unique([businessId, grantId])
+}
+
+model ServiceRequest {
+  id         Int           @id @default(autoincrement())
+  service    String
+  message    String
+  status     RequestStatus @default(NEW)
+  createdAt  DateTime      @default(now())
+  business   Business      @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  businessId Int
+}

@@ -1,4 +1,4 @@
-import { LogOut, Sun } from "lucide-react";
+import { Building2, LogOut, Sun } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { Navigate, NavLink, Outlet, Route, Routes } from "react-router-dom";
 import { api } from "./api";
@@ -7,6 +7,8 @@ import { Logo } from "./components/Logo";
 import { Avatar } from "./components/Marks";
 import { Finder } from "./components/Finder";
 import { ROLE } from "./labels";
+import { BusinessDetail } from "./pages/BusinessDetail";
+import { Businesses } from "./pages/Businesses";
 import { Login } from "./pages/Login";
 import { Register } from "./pages/Register";
 import { Today } from "./pages/Today";
@@ -44,6 +46,8 @@ export function App() {
           : (
             <Route element={<StaffLayout />}>
               <Route path="/" element={<Today />} />
+              <Route path="/bizneset" element={<Businesses />} />
+              <Route path="/bizneset/:id" element={<BusinessDetail />} />
             </Route>
           )}
         <Route path="*" element={<Navigate to="/" replace />} />
@@ -52,7 +56,7 @@ export function App() {
   );
 }
 
-const NAV = [["/", "Sot", Sun]] as const;
+const NAV = [["/", "Sot", Sun], ["/bizneset", "Bizneset", Building2]] as const;
 
 function Account() {
   const { user, logout } = useSession();

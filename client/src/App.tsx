@@ -1,4 +1,4 @@
-import { Building2, LogOut, Sun } from "lucide-react";
+import { Building2, CalendarDays, LogOut, Sun, TrendingUp } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { Navigate, NavLink, Outlet, Route, Routes } from "react-router-dom";
 import { api } from "./api";
@@ -10,7 +10,9 @@ import { ROLE } from "./labels";
 import { BusinessDetail } from "./pages/BusinessDetail";
 import { Businesses } from "./pages/Businesses";
 import { Login } from "./pages/Login";
+import { Pipeline } from "./pages/Pipeline";
 import { Register } from "./pages/Register";
+import { Tasks } from "./pages/Tasks";
 import { Today } from "./pages/Today";
 import { SessionContext, useSession } from "./session";
 import type { Options, User } from "./types";
@@ -48,6 +50,8 @@ export function App() {
               <Route path="/" element={<Today />} />
               <Route path="/bizneset" element={<Businesses />} />
               <Route path="/bizneset/:id" element={<BusinessDetail />} />
+              <Route path="/shitjet" element={<Pipeline />} />
+              <Route path="/detyrat" element={<Tasks />} />
             </Route>
           )}
         <Route path="*" element={<Navigate to="/" replace />} />
@@ -56,7 +60,7 @@ export function App() {
   );
 }
 
-const NAV = [["/", "Sot", Sun], ["/bizneset", "Bizneset", Building2]] as const;
+const NAV = [["/", "Sot", Sun], ["/bizneset", "Bizneset", Building2], ["/shitjet", "Shitjet", TrendingUp], ["/detyrat", "Java", CalendarDays]] as const;
 
 function Account() {
   const { user, logout } = useSession();

@@ -1,0 +1,61 @@
+@import "tailwindcss";
+@import "@fontsource-variable/figtree";
+
+/* Gjelbër e thellë për strukturën, lime për veprimin, ar dhe korale për theksin e ilustrimeve. */
+@theme {
+  --font-sans: "Figtree Variable", system-ui, sans-serif;
+  --color-canvas: #f2f6ef;
+  --color-field: #eef3ea;
+  --color-ink: #14291f;
+  --color-muted: #55675d;
+  --color-line: #dfe8da;
+  --color-night: #0e3b2d;
+  --color-forest: #17624a;
+  --color-marker: #c9f268;
+  --color-marker-soft: #effbd3;
+  --color-pen: #0c7350;
+  --color-late: #b93a26;
+  --color-won: #15784a;
+  --color-gold: #ffd062;
+  --color-coral: #f2795b;
+  --shadow-soft: 0 1px 2px rgb(16 50 36 / .05), 0 10px 28px -12px rgb(16 50 36 / .16);
+  --shadow-lift: 0 2px 4px rgb(16 50 36 / .06), 0 20px 40px -16px rgb(16 50 36 / .28);
+}
+
+@layer base {
+  body { @apply bg-canvas text-ink font-sans antialiased; }
+  button, select, summary, label:has(input[type="checkbox"]) { cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
+  h1, h2, h3 { text-wrap: balance; }
+  option { color: #14291f; background: #fff; }
+  :focus-visible { outline: 2.5px solid var(--color-pen); outline-offset: 2px; }
+  ::selection { background: var(--color-marker); color: #14291f; }
+  mark { color: inherit; background: var(--color-marker); padding: .08em .45em; border-radius: .5em; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+  dialog::backdrop { background: rgb(9 38 29 / .5); backdrop-filter: blur(3px); }
+  dialog[open] { animation: slide 240ms cubic-bezier(.2, .8, .2, 1); }
+  main > * { animation: rise 380ms cubic-bezier(.2, .8, .2, 1) backwards; }
+  @keyframes slide { from { opacity: 0; transform: translateX(40px); } }
+  @keyframes rise { from { transform: translateY(10px); } }
+  @media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation: none !important; transition: none !important; } }
+}
+
+@layer components {
+  .card { @apply rounded-2xl border border-line bg-white shadow-soft; }
+  .lift { @apply transition duration-200 hover:-translate-y-0.5 hover:shadow-lift; }
+  .title { @apply text-[clamp(1.7rem,3.2vw,2.6rem)] leading-[1.15] font-extrabold tracking-[-0.025em]; }
+  .title mark { white-space: nowrap; }
+  .input { @apply h-11 w-full rounded-xl border border-[#8ba095] bg-white px-3.5 text-base text-[#14291f] transition placeholder:text-[#64766c] hover:border-[#0c7350] sm:text-sm; }
+  textarea.input { @apply h-auto py-2.5; }
+  .btn { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4.5 text-sm font-bold whitespace-nowrap transition duration-200 active:scale-[.98] disabled:opacity-50; }
+  .btn-primary { @apply bg-forest text-white shadow-[0_8px_18px_-8px_rgb(23_98_74/.7)] hover:bg-night; }
+  .btn-quiet { @apply border border-[#b9cbbf] bg-white text-ink hover:border-pen hover:bg-marker-soft; }
+  .link { @apply font-semibold text-pen underline-offset-4 hover:underline; }
+  .name { @apply font-bold text-ink underline-offset-4 hover:text-pen hover:underline; }
+  .inline-pick { @apply max-w-full cursor-pointer appearance-none rounded-xl border-0 bg-white/12 px-3 font-extrabold text-marker transition hover:bg-white/20 [field-sizing:content]; }
+
+  /* Brenda hero-s, të njëjtat klasa marrin vlera për sfond të errët. */
+  .hero { --color-ink: #fff; --color-muted: #cfe2d6; --color-pen: #c9f268; color: #fff; background: linear-gradient(115deg, #0b3024 0%, #124a39 60%, #1b6b51 100%); }
+  .hero mark { background: none; padding: 0; color: var(--color-marker); }
+  .hero .btn-primary { @apply bg-marker text-[#14291f] shadow-none hover:bg-white; }
+  .hero .btn-quiet { @apply border-white/30 bg-white/10 text-white hover:bg-white/20; }
+}

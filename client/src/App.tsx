@@ -9,10 +9,12 @@ import { Finder } from "./components/Finder";
 import { ROLE } from "./labels";
 import { BusinessDetail } from "./pages/BusinessDetail";
 import { Businesses } from "./pages/Businesses";
+import { ClientPortal } from "./pages/ClientPortal";
 import { GrantDetail } from "./pages/GrantDetail";
 import { Grants } from "./pages/Grants";
 import { Login } from "./pages/Login";
 import { Partners } from "./pages/Partners";
+import { PartnerPortal } from "./pages/PartnerPortal";
 import { Pipeline } from "./pages/Pipeline";
 import { Register } from "./pages/Register";
 import { Tasks } from "./pages/Tasks";
@@ -46,8 +48,8 @@ export function App() {
   return (
     <SessionContext.Provider value={{ user, options, logout }}>
       <Routes>
-        {user.role === "CLIENT" ? <Route element={<PortalLayout title="Portali i klientit" />}><Route path="/" element={<p>Portali do të shtohet së shpejti.</p>} /></Route>
-          : user.role === "PARTNER" ? <Route element={<PortalLayout title="Portali i partnerit" />}><Route path="/" element={<p>Portali do të shtohet së shpejti.</p>} /></Route>
+        {user.role === "CLIENT" ? <Route element={<PortalLayout title="Portali i klientit" />}><Route path="/" element={<ClientPortal />} /></Route>
+          : user.role === "PARTNER" ? <Route element={<PortalLayout title="Portali i partnerit" />}><Route path="/" element={<PartnerPortal />} /></Route>
           : (
             <Route element={<StaffLayout />}>
               <Route path="/" element={<Today />} />

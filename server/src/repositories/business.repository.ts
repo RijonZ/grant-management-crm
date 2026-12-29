@@ -7,13 +7,14 @@ type NewActivity = { type: ActivityType; summary: string; userId?: number };
 // Fushat që klienti lejohet të shohë. Faza, burimi, historiku dhe detyrat e brendshme nuk përfshihen.
 const clientView = {
   id: true, name: true, nui: true, sector: true, municipality: true, size: true, activity: true,
-  investmentNeed: true, investmentAmount: true, shareWithPartner: true,
+  investmentNeed: true, investmentAmount: true, interests: true, shareWithPartner: true,
   referredBy: { select: { name: true } }, owner: { select: { name: true, email: true } },
 } as const;
 
-function toWhere({ q, ...filters }: Omit<BusinessQuery, "page">): Prisma.BusinessWhereInput {
+function toWhere({ q, interest, ...filters }: Omit<BusinessQuery, "page">): Prisma.BusinessWhereInput {
   return {
     ...filters,
+    ...(interest && { interests: { has: interest } }),
     ...(q && {
       OR: [
         { name: { contains: q, mode: "insensitive" } }, { nui: { contains: q } },
@@ -82,10 +83,11 @@ export const businessRepository = {
   ),
   /** Gjithçka që duhet për radhën e punës. `ownerId` i papërcaktuar = i gjithë ekipi. */
   listForQueue: (from: Date, ownerId?: number) => db.business.findMany({
-    where: { ownerId, OR: [{ status: { not: "INACTIVE" } }, { requests: { some: { status: "NEW" } } }] },
+    where: { ownerId, OR: [{ status: { not: "INACTIVE" } }, { requests: { some: { status: "NEW" } } }, { activities: { some: { type: "PORTAL" } } }] },
     include: {
       contacts: { orderBy: { id: "asc" }, take: 1, select: { name: true, phone: true } },
       applications: { include: { grant: { select: { title: true, deadline: true } } } },
+      activities: { where: { type: "PORTAL" }, orderBy: [{ createdAt: "desc" }, { id: "desc" }], take: 1, select: { summary: true, createdAt: true, user: { select: { role: true } } } },
       requests: { where: { status: "NEW" } }, tasks: { where: { done: false, dueAt: { gte: from } }, take: 1, select: { id: true } },
     },
   }),

@@ -32,7 +32,7 @@ export const authService = {
     const passwordHash = await hashPassword(d.password);
     try {
       const user = await userRepository.createClient({ name: d.name, email: d.email, passwordHash }, {
-        name: d.businessName, nui: d.nui, sector: d.sector, municipality: d.municipality, size: d.size,
+        name: d.businessName, nui: d.nui, sector: d.sector, municipality: d.municipality, size: d.size, interests: d.interests,
         source: partner ? "PARTNER" : "WEB",
         ...(partner && { referredBy: { connect: { id: partner.id } } }),
         contacts: { create: { name: d.name, phone: d.phone, email: d.email } },

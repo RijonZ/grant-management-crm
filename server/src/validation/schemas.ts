@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { MUNICIPALITIES, PARTNER_CATEGORIES, SECTORS, SERVICES, SIZES, SOURCES, STAGES } from "../domain/options.ts";
+import { INTERESTS, MUNICIPALITIES, PARTNER_CATEGORIES, SECTORS, SERVICES, SIZES, SOURCES, STAGES } from "../domain/options.ts";
 
 /** Tekst i pastruar; bajti NUL refuzohet sepse PostgreSQL nuk e pranon. */
 const text = (max: number) => z.string().trim().max(max).refine((v) => !v.includes("\0"), "Teksti ka karaktere të palejuara.");
@@ -10,6 +10,7 @@ const password = z.string().min(8, "Fjalëkalimi duhet të ketë së paku 8 kara
 const amount = z.number().int().min(0).max(100_000_000).nullable();
 const intId = z.number().int().positive().max(2_147_483_647);
 const status = z.enum(["POTENTIAL", "ACTIVE", "INACTIVE"]);
+const interests = z.array(z.enum(INTERESTS)).max(INTERESTS.length).transform((v) => [...new Set(v)]);
 const category = { sector: z.enum(SECTORS), municipality: z.enum(MUNICIPALITIES), size: z.enum(SIZES) };
 
 export const idParam = z.coerce.number().pipe(intId);
@@ -19,33 +20,35 @@ export const registerSchema = z.object({
   businessName: required(2, 120, "Shkruaj emrin e biznesit."), nui, ...category,
   name: required(2, 80, "Shkruaj emrin dhe mbiemrin."), phone: text(40).default(""),
   email: email.transform((v) => v.toLowerCase()),
-  password,
+  password, interests: interests.default([]),
   code: text(40).toUpperCase().optional(),
 });
 
 export const businessSchema = z.object({
   name: required(2, 120, "Shkruaj emrin e biznesit."), nui, ...category, source: z.enum(SOURCES),
-  activity: text(200).default(""), investmentNeed: text(300).default(""), investmentAmount: amount.default(null),
+  activity: text(200).default(""), investmentNeed: text(300).default(""), investmentAmount: amount.default(null), interests: interests.default([]),
 });
 /** Pa vlera të paracaktuara, që ndryshimi i një fushe të mos fshijë të tjerat. */
 export const businessPatchSchema = z.object({
   name: required(2, 120, "Shkruaj emrin e biznesit."), nui, ...category, source: z.enum(SOURCES),
-  activity: text(200), investmentNeed: text(300), investmentAmount: amount,
+  activity: text(200), investmentNeed: text(300), investmentAmount: amount, interests,
   status, stage: z.enum(STAGES), unsubscribed: z.boolean(), ownerId: intId.nullable(),
 }).partial();
 export const businessQuerySchema = z.object({
   q: text(120).optional(), sector: category.sector.optional(), municipality: category.municipality.optional(),
-  size: category.size.optional(), status: status.optional(), page: z.coerce.number().int().min(1).max(100_000).default(1),
+  size: category.size.optional(), status: status.optional(), interest: z.enum(INTERESTS).optional(), page: z.coerce.number().int().min(1).max(100_000).default(1),
 });
 export const importSchema = z.object({ rows: z.array(z.record(z.string(), z.unknown())).min(1).max(2000) });
-export const importRowSchema = businessSchema.pick({ name: true, nui: true, sector: true, municipality: true, activity: true, size: true });
+export const importRowSchema = businessSchema.pick({ name: true, nui: true, sector: true, municipality: true, activity: true, size: true })
+  // Kolonë jo e detyrueshme: kur mungon, interesimet ekzistuese nuk preken.
+  .extend({ interests: interests.optional() });
 
 export const contactSchema = z.object({
   name: required(2, 80, "Shkruaj emrin e kontaktit."), position: text(80).default(""), phone: text(40).default(""),
   email: z.union([z.literal(""), email]).default(""),
 });
 export const activitySchema = z.object({
-  type: z.enum(["CALL", "EMAIL", "SMS", "VIBER", "WHATSAPP", "SOCIAL", "MEETING", "NOTE"]),
+  type: z.enum(["CALL", "EMAIL", "SMS", "VIBER", "WHATSAPP", "MESSENGER", "INSTAGRAM", "LINKEDIN", "SOCIAL", "MEETING", "NOTE"]),
   summary: required(2, 1000, "Shkruaj një përmbledhje."),
 });
 
@@ -71,8 +74,9 @@ export const applicationSchema = z.object({ status: z.enum(["INTERESTED", "PREPA
 export const requestPatchSchema = z.object({ status: z.enum(["NEW", "IN_PROGRESS", "DONE"]) });
 
 export const clientProfileSchema = z.object({
-  activity: text(200), investmentNeed: text(300), investmentAmount: amount, shareWithPartner: z.boolean(),
+  activity: text(200), investmentNeed: text(300), investmentAmount: amount, interests, shareWithPartner: z.boolean(),
 }).partial();
+export const messageSchema = z.object({ text: required(1, 1000, "Shkruaj mesazhin.") });
 export const serviceRequestSchema = z.object({ service: z.enum(SERVICES), message: required(5, 1000, "Përshkruaj shkurt kërkesën.") });
 export const referralSchema = z.object({
   name: required(2, 120, "Shkruaj emrin e biznesit."), nui, ...category,

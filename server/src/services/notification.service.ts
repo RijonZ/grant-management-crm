@@ -25,6 +25,6 @@ export const notificationService = {
   /** Personi përgjegjës i biznesit; nëse nuk ka, administratorët. */
   toStaff: (businessId: number, title: string, body: string) => deliver(
     businessRepository.findById(businessId).then((b) => (b?.ownerId ? [b.ownerId] : userRepository.listAdminIds())), { title, body, businessId }),
-  toClients: (businessIds: number[], title: string, body: string) => deliver(userRepository.listClientIds(businessIds), { title, body }),
+  toClients: (businessIds: number[], title: string, body: string, key?: string) => deliver(userRepository.listClientIds(businessIds), { title, body, key }),
   toPartner: (partnerId: number, title: string, body: string) => deliver(userRepository.listPartnerUserIds(partnerId), { title, body }),
 };

@@ -5,11 +5,12 @@ import { after, before, test } from "node:test";
 import { app } from "../src/app.ts";
 import { db } from "../src/repositories/db.ts";
 import { toCsv } from "../src/domain/csv.ts";
+import { reminderService } from "../src/services/reminder.service.ts";
 import { matchGrant } from "../src/domain/matching.ts";
 
 let base = "";
 let server: ReturnType<typeof app.listen>;
-const NUIS = ["880000001", "880000002", "880000003", "880000004"];
+const NUIS = ["880000001", "880000002", "880000003", "880000004", "880000005", "880000006"];
 async function cleanup() {
   await db.business.deleteMany({ where: { nui: { in: NUIS } } });
   await db.grant.deleteMany({ where: { title: { startsWith: "TEST " } } });
@@ -235,4 +236,79 @@ test("zhvendosja e detyrës ruan rolin dhe refuzon ndryshimin bosh", async () =>
     assert.equal((await call(`/crm/tasks/${task.id}`, admin, "PATCH", { dueAt })).status, 200);
     assert.equal((await db.task.findUniqueOrThrow({ where: { id: task.id } })).dueAt.toISOString(), dueAt);
   } finally { await db.task.delete({ where: { id: task.id } }); }
+});
+
+const register = async (nui: string, email: string, extra = {}) => (await call("/auth/register", "", "POST", {
+  businessName: `Test ${nui}`, nui, sector: "Turizëm", municipality: "Lipjan", size: "LARGE", name: "Test Klient", email, password: "Test12345", ...extra,
+})).cookie;
+
+test("klienti i ndryshon vetëm kontaktet e veta dhe i fundit nuk hiqet", async () => {
+  const [mine, other, staff] = await Promise.all([register(NUIS[4], "test.kontakt1@demo.test"), register(NUIS[5], "test.kontakt2@demo.test"), login("konsulent")]);
+  const list = async (cookie: string) => (await call("/client/overview", cookie)).data.contacts;
+  const [first] = await list(mine);
+  assert.equal((await call(`/client/contacts/${first.id}`, mine, "DELETE")).status, 400);
+  const added = await call("/client/contacts", mine, "POST", { name: "Kontakt i Dytë", phone: "+383 44 111 222" });
+  assert.equal(added.status, 201);
+  const path = `/client/contacts/${added.data.id}`;
+  assert.equal((await call(path, other, "PUT", { name: "I huaj" })).status, 404);
+  assert.equal((await call(path, other, "DELETE")).status, 404);
+  assert.equal((await call(path, mine, "PUT", { name: "Emër i Ri", email: "gabim" })).status, 400);
+  assert.equal((await call(path, mine, "PUT", { name: "Emër i Ri" })).data.name, "Emër i Ri");
+  assert.equal((await call(path, mine, "DELETE")).status, 200);
+  assert.equal((await list(mine)).length, 1);
+  const { id } = await db.business.findUniqueOrThrow({ where: { nui: NUIS[4] } });
+  assert.match((await call(`/crm/businesses/${id}`, staff)).data.activities[0].summary, /u hoq kontakti Emër i Ri/);
+});
+
+test("biseda arrin te ana tjetër, njofton dhe nuk zbulon historikun e brendshëm", async () => {
+  await db.business.deleteMany({ where: { nui: NUIS[4] } });
+  const [client, partner, admin] = await Promise.all([register(NUIS[4], "test.biseda@demo.test"), login("partner"), login("admin")]);
+  const { id } = await db.business.findUniqueOrThrow({ where: { nui: NUIS[4] } });
+  const staffPath = `/crm/businesses/${id}/messages`;
+  assert.deepEqual([(await call(staffPath, client)).status, (await call(staffPath, partner)).status, (await call("/client/messages", partner)).status], [403, 403, 403]);
+  assert.equal((await call("/client/messages", client, "POST", { text: "   " })).status, 400);
+  assert.equal((await call("/client/messages", client, "POST", { text: "Kur mbyllet thirrja?" })).status, 201);
+  await call(`/crm/businesses/${id}/activities`, admin, "POST", { type: "NOTE", summary: "Shënim i brendshëm" });
+  const inQueue = async () => (await call("/crm/today", admin)).data.queue.find((a: any) => a.business?.id === id && a.kind === "MESSAGE");
+  assert.equal((await inQueue()).detail, "Kur mbyllet thirrja?");
+  assert.equal((await call(staffPath, admin, "POST", { text: "Nesër." })).status, 201);
+  assert.equal(await inQueue(), undefined);
+  const { data } = await call("/client/messages", client);
+  assert.deepEqual(data.messages.map((m: any) => [m.text, m.fromClient]), [["Kur mbyllet thirrja?", true], ["Nesër.", false]]);
+  assert.equal((await call("/notifications", client)).data.items[0].body, "Nesër.");
+  const silent = await db.business.findFirstOrThrow({ where: { users: { none: {} } } });
+  assert.equal((await call(`/crm/businesses/${silent.id}/messages`, admin, "POST", { text: "Alo" })).status, 400);
+});
+
+test("rikujtimi për afatin dërgohet një herë dhe respekton çregjistrimin", async () => {
+  await db.business.deleteMany({ where: { nui: { in: [NUIS[4], NUIS[5]] } } });
+  const [open, quiet] = await Promise.all([register(NUIS[4], "test.afati1@demo.test"), register(NUIS[5], "test.afati2@demo.test")]);
+  await db.business.update({ where: { nui: NUIS[5] }, data: { unsubscribed: true } });
+  const deadline = new Date(Date.now() + 5 * 86_400_000);
+  const grant = await db.grant.create({ data: { title: "TEST Afati", institution: "Test", description: "", sectors: ["Turizëm"], municipalities: ["Lipjan"], sizes: ["LARGE"], minAmount: 1, maxAmount: 10, deadline } });
+  const about = async (cookie: string) => (await call("/notifications", cookie)).data.items.filter((n: any) => n.body.startsWith("TEST Afati:")).map((n: any) => n.title);
+  await reminderService.run();
+  await reminderService.run();
+  assert.deepEqual([await about(open), await about(quiet)], [["Një thirrje mbyllet së shpejti"], []]);
+  // Aplikimi i nisur kujtohet edhe pa marketing.
+  const { id } = await db.business.findUniqueOrThrow({ where: { nui: NUIS[5] } });
+  await db.application.create({ data: { businessId: id, grantId: grant.id, status: "PREPARING" } });
+  await reminderService.run();
+  assert.deepEqual(await about(quiet), ["Afati i aplikimit po afrohet"]);
+});
+
+test("interesimi filtrohet, ruhet në historik dhe importi pa kolonë nuk e prek", async () => {
+  const admin = await login("admin");
+  const row = { name: "Test Import", nui: NUIS[1], sector: "Tregti", municipality: "Pejë", size: "SMALL" };
+  await call("/crm/businesses/import", admin, "POST", { rows: [{ ...row, interests: ["Trajnime"] }] });
+  const { id } = await db.business.findUniqueOrThrow({ where: { nui: NUIS[1] } });
+  const found = async (interest: string) => (await call(`/crm/businesses?q=${NUIS[1]}&interest=${encodeURIComponent(interest)}`, admin)).data.total;
+  await call("/crm/businesses/import", admin, "POST", { rows: [row] });
+  assert.deepEqual([await found("Trajnime"), await found("Financim")], [1, 0]);
+  await call(`/crm/businesses/${id}`, admin, "PATCH", { interests: ["Financim", "Grante"] });
+  assert.deepEqual([await found("Trajnime"), await found("Financim")], [0, 1]);
+  assert.match((await call(`/crm/businesses/${id}`, admin)).data.activities[0].summary, /Interesimet: Trajnime → Financim, Grante/);
+  assert.equal((await call("/crm/businesses?interest=Tjetër", admin)).status, 400);
+  assert.equal((await call(`/crm/businesses/${id}/activities`, admin, "POST", { type: "LINKEDIN", summary: "Bisedë" })).status, 201);
+  assert.equal((await call(`/crm/businesses/${id}/activities`, admin, "POST", { type: "PORTAL", summary: "Bisedë" })).status, 400);
 });

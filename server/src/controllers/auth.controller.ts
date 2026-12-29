@@ -1,6 +1,6 @@
 import type { CookieOptions, Request, Response } from "express";
 import { config } from "../config.ts";
-import { MUNICIPALITIES, PARTNER_CATEGORIES, SECTORS, SERVICES } from "../domain/options.ts";
+import { INTERESTS, MUNICIPALITIES, PARTNER_CATEGORIES, SECTORS, SERVICES } from "../domain/options.ts";
 import { authService } from "../services/auth.service.ts";
 import { tokenService, type Tokens } from "../services/token.service.ts";
 import { loginSchema, registerSchema } from "../validation/schemas.ts";
@@ -19,7 +19,7 @@ function setTokens(res: Response, tokens: Tokens) {
 
 export const authController = {
   options(_req: Request, res: Response) {
-    res.json({ sectors: SECTORS, municipalities: MUNICIPALITIES, services: SERVICES, partnerCategories: PARTNER_CATEGORIES });
+    res.json({ sectors: SECTORS, municipalities: MUNICIPALITIES, services: SERVICES, interests: INTERESTS, partnerCategories: PARTNER_CATEGORIES });
   },
   me(req: Request, res: Response) { res.json(req.user); },
   async login(req: Request, res: Response) {

@@ -15,8 +15,13 @@ export const todayService = {
     const [businesses, contacts, grants, late] = await Promise.all([
       businessRepository.listForQueue(startOfDay, scope), businessRepository.lastContacts(), grantRepository.listOpen(), taskRepository.listLate(startOfDay, scope),
     ]);
-    const subjects = businesses.map((b) => ({
-      ...b, lastContactAt: contacts.get(b.id) ?? null, hasPlannedTask: b.tasks.length > 0,
+    const waiting = (b: (typeof businesses)[number]) => {
+      const last = b.activities[0];
+      return last?.user?.role === "CLIENT" ? { text: last.summary, createdAt: last.createdAt } : null;
+    };
+    // Një biznes joaktiv hyn në radhë vetëm kur klienti pret diçka nga ne.
+    const subjects = businesses.filter((b) => b.status !== "INACTIVE" || b.requests.length || waiting(b)).map((b) => ({
+      ...b, waiting: waiting(b), lastContactAt: contacts.get(b.id) ?? null, hasPlannedTask: b.tasks.length > 0,
       applications: b.applications.map((a) => ({ grantId: a.grantId, status: a.status, title: a.grant.title, deadline: a.grant.deadline })),
       fits: grants.map((g) => ({ grantId: g.id, title: g.title, deadline: g.deadline, match: matchGrant(b, g) })).filter((f) => f.match.eligible).sort(byBestMatch),
     }));

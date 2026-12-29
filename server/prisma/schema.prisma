@@ -54,9 +54,13 @@ enum ActivityType {
   SMS
   VIBER
   WHATSAPP
+  MESSENGER
+  INSTAGRAM
+  LINKEDIN
   SOCIAL
   MEETING
   NOTE
+  PORTAL
   SYSTEM
 }
 
@@ -108,7 +112,10 @@ model Notification {
   // Plotësohet vetëm për stafin, që njoftimi të hapë profilin e biznesit.
   business   Business? @relation(fields: [businessId], references: [id], onDelete: Cascade)
   businessId Int?
+  // Vetëm për rikujtimet: i njëjti çelës nuk i dërgohet dy herë të njëjtit përdorues.
+  key        String?
 
+  @@unique([userId, key])
   @@index([userId, createdAt])
 }
 
@@ -147,6 +154,7 @@ model Business {
   source           Source
   investmentNeed   String           @default("")
   investmentAmount Int?
+  interests        String[]
   unsubscribed     Boolean          @default(false)
   // Autorizimi i klientit: pa të, partneri sheh vetëm statusin e kufizuar.
   shareWithPartner Boolean          @default(false)

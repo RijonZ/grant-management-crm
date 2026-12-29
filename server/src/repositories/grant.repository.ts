@@ -4,6 +4,7 @@ import { db } from "./db.ts";
 export const grantRepository = {
   list: () => db.grant.findMany({ orderBy: { deadline: "asc" }, include: { applications: { select: { businessId: true } } } }),
   listOpen: () => db.grant.findMany({ where: { deadline: { gte: new Date() } }, orderBy: { deadline: "asc" } }),
+  listOpenWithApplications: () => db.grant.findMany({ where: { deadline: { gte: new Date() } }, include: { applications: { select: { businessId: true, status: true } } } }),
   findById: (id: number) => db.grant.findUnique({ where: { id } }),
   findWithApplications: (id: number) => db.grant.findUnique({ where: { id }, include: { applications: true } }),
   create: (data: GrantInput) => db.grant.create({ data }),

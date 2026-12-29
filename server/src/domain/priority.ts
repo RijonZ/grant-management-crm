@@ -6,7 +6,7 @@ import type { Match } from "./matching.ts";
  * çdo pikë ka një arsye që i shfaqet konsulentit.
  */
 export type Reason = { label: string; points: number };
-export type Kind = "TASK" | "APPLICATION" | "REQUEST" | "OPPORTUNITY" | "FIRST_CONTACT" | "SILENCE";
+export type Kind = "TASK" | "APPLICATION" | "REQUEST" | "MESSAGE" | "OPPORTUNITY" | "FIRST_CONTACT" | "SILENCE";
 export type Action = {
   key: string; kind: Kind; title: string; detail: string; score: number; why: Reason[];
   /** ID-ja e detyrës, e kërkesës ose e grantit, sipas llojit. */
@@ -17,6 +17,8 @@ export type Subject = {
   createdAt: Date; lastContactAt: Date | null; hasPlannedTask: boolean;
   applications: { grantId: number; title: string; status: keyof typeof APPLICATION_LABEL; deadline: Date }[];
   requests: { id: number; service: string; message: string; createdAt: Date }[];
+  /** Mesazhi i fundit në portal, vetëm kur e ka dërguar klienti dhe pret përgjigje. */
+  waiting: { text: string; createdAt: Date } | null;
   /** Thirrjet e hapura që ia plotësojnë kriteret, më e mira e para. */
   fits: { grantId: number; title: string; deadline: Date; match: Match }[];
 };
@@ -46,6 +48,11 @@ function forBusiness(b: Subject, now: Date): Action[] {
     const days = daysBetween(r.createdAt, now);
     out.push(action({ key: `r${r.id}`, kind: "REQUEST", refId: r.id, business, title: `Përgjigju kërkesës: ${r.service}`, detail: r.message },
       [{ label: "Klienti pret përgjigje", points: 45 }, { label: `Kërkesa u dërgua ${ago(days)}`, points: Math.min(days * 5, 25) }]));
+  }
+  if (b.waiting) {
+    const days = daysBetween(b.waiting.createdAt, now);
+    out.push(action({ key: `m${b.id}`, kind: "MESSAGE", refId: null, business, title: "Përgjigju mesazhit në portal", detail: b.waiting.text },
+      [{ label: "Klienti pret përgjigje", points: 45 }, { label: `Mesazhi erdhi ${ago(days)}`, points: Math.min(days * 5, 25) }]));
   }
   if (b.stage === "LOST") return out;
 

@@ -11,8 +11,8 @@ import { notificationService } from "./notification.service.ts";
 import { importRowSchema, type ActivityInput, type BusinessInput, type BusinessPatch, type BusinessQuery, type ContactInput, type ImportRow } from "../validation/schemas.ts";
 
 const PAGE_SIZE = 12;
-// Gjashtë kolonat e para janë ato që pranon importimi, ndaj skedari mund të rikthehet në sistem.
-const CSV_HEADER = ["Emri", "NUI", "Sektori", "Komuna", "Aktiviteti", "Madhësia", "Statusi", "Faza", "Burimi", "Nevoja për investim", "Investimi (€)", "Kontakti", "Telefoni", "Email", "Përgjegjës"];
+// Shtatë kolonat e para janë ato që pranon importimi, ndaj skedari mund të rikthehet në sistem.
+const CSV_HEADER = ["Emri", "NUI", "Sektori", "Komuna", "Aktiviteti", "Madhësia", "Interesimet", "Statusi", "Faza", "Burimi", "Nevoja për investim", "Investimi (€)", "Kontakti", "Telefoni", "Email", "Përgjegjës"];
 
 export const businessService = {
   /** Çdo biznes kthehet bashkë me përputhjen e tij me secilën thirrje të hapur. */
@@ -33,7 +33,7 @@ export const businessService = {
   async exportCsv({ page: _page, ...filters }: BusinessQuery) {
     const rows = await businessRepository.listForExport(filters);
     return toCsv([CSV_HEADER, ...rows.map((b) => [
-      b.name, b.nui, b.sector, b.municipality, b.activity, SIZE_LABEL[b.size], STATUS_LABEL[b.status], STAGE_LABEL[b.stage], SOURCE_LABEL[b.source],
+      b.name, b.nui, b.sector, b.municipality, b.activity, SIZE_LABEL[b.size], b.interests.join("; "), STATUS_LABEL[b.status], STAGE_LABEL[b.stage], SOURCE_LABEL[b.source],
       b.investmentNeed, b.investmentAmount, b.contacts[0]?.name, b.contacts[0]?.phone, b.contacts[0]?.email, b.owner?.name,
     ])]);
   },

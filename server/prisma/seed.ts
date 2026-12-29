@@ -63,6 +63,14 @@ const depth: Record<Stage, number> = { NEW: 0, CONTACTED: 1, MEETING: 3, OFFER: 
 // Disa biseda lihen qëllimisht pa vazhdim, që radha e punës dhe faqja e shitjeve të kenë çfarë të tregojnë.
 const SILENT: Record<string, number> = { "Hotel Rugova Demo": 17, "Qumështorja Lugina": 32, "Market Drini": 15 };
 
+// Kanali ku nisi biseda, për bizneset që erdhën nga rrjetet sociale.
+const FIRST_TALK: Record<string, ActivityType> = { KodLab: "LINKEDIN", "Pikseli Studio": "INSTAGRAM", "Klinika Dentare Demo": "MESSENGER" };
+const FIRST_TEXT = "Shkroi për të pyetur cilat grante janë të hapura.";
+/** Interesimet sipas profilit, që filtri të ketë çfarë të ndajë. */
+const interestsOf = (sector: string, amount: number | null) => [
+  ...(amount ? ["Grante"] : ["Konsulencë"]), ...((amount ?? 0) >= 40000 ? ["Investime"] : []), ...((amount ?? 0) >= 100000 ? ["Financim"] : []), ...(sector === "TIK" ? ["Trajnime"] : []),
+];
+
 const businesses: { id: number; name: string }[] = [];
 for (const [i, r] of rows.entries()) {
   const [name, sector, municipality, activity, size, stage, source, investmentNeed, investmentAmount, daysAgo, partner] = r;
@@ -71,7 +79,7 @@ for (const [i, r] of rows.entries()) {
   const gap = SILENT[name] ? (daysAgo - SILENT[name]) / steps : daysAgo / (steps + 1);
   businesses.push(await db.business.create({
     data: {
-      name, sector, municipality, activity, size, stage, source, investmentNeed, investmentAmount,
+      name, sector, municipality, activity, size, stage, source, investmentNeed, investmentAmount, interests: interestsOf(sector, investmentAmount),
       nui: String(990000101 + i), createdAt: at(-daysAgo),
       status: stage === "CONTRACTED" ? "ACTIVE" : stage === "LOST" ? "INACTIVE" : "POTENTIAL",
       ownerId: owner.id, referredById: partner == null ? null : partners[partner].id,
@@ -81,7 +89,7 @@ for (const [i, r] of rows.entries()) {
         create: [
           { type: "SYSTEM" as const, summary: "Biznesi u regjistrua", createdAt: at(-daysAgo) },
           ...talk.slice(0, steps).map(([type, summary], k) => ({
-            type, summary, userId: owner.id, createdAt: at(-daysAgo + (k + 1) * gap, 9 + k),
+            ...(k === 0 && FIRST_TALK[name] ? { type: FIRST_TALK[name], summary: FIRST_TEXT } : { type, summary }), userId: owner.id, createdAt: at(-daysAgo + (k + 1) * gap, 9 + k),
           })),
         ],
       },
@@ -91,6 +99,15 @@ for (const [i, r] of rows.entries()) {
 const biz = (name: string) => businesses.find((b) => b.name === name)!.id;
 
 const client = await user("Klienti Demo", "klient@demo.test", "CLIENT", { businessId: biz("Ferma e Gjelbër") });
+
+await db.contact.create({ data: { name: "Mimoza Demo", position: "Financa", phone: "+383 44 000 200", email: "financa@demo.test", businessId: biz("Ferma e Gjelbër") } });
+await db.activity.createMany({
+  data: [
+    { type: "PORTAL", userId: client.id, summary: "Përshëndetje! Cilat dokumente na duhen për dosjen e depos ftohëse?", businessId: biz("Ferma e Gjelbër"), createdAt: at(-2, 9) },
+    { type: "PORTAL", userId: blerim.id, summary: "Bilanci i vitit të kaluar, certifikata e biznesit dhe dy oferta nga furnitorët.", businessId: biz("Ferma e Gjelbër"), createdAt: at(-2, 11) },
+    { type: "PORTAL", userId: client.id, summary: "Ofertat i kam gati. A mjafton bilanci nga kontabilisti?", businessId: biz("Ferma e Gjelbër"), createdAt: at(-1, 15) },
+  ],
+});
 
 // Një nga një, që ID-të të jenë të njëjta në çdo rikthim.
 const grants: { id: number }[] = [];

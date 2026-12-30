@@ -13,6 +13,8 @@
     "db:seed": "npm run seed -w server",
     "db:save": "npm run db:up && node scripts/db-copy.mjs save",
     "db:load": "npm run db:up && node scripts/db-copy.mjs load && npm exec -w server -- prisma migrate deploy",
+    "demo": "npm run build:demo -w client && npm run demo -w client",
+    "demo:data": "npm run db:up && node scripts/demo-data.mjs",
     "test": "npm test -w server",
     "typecheck": "npm run typecheck -w server && npm run typecheck -w client",
     "build": "npm run build -w client"

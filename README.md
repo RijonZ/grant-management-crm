@@ -36,6 +36,17 @@ Portet: 5173 (ndërfaqja), 4100 (API), 5450 (PostgreSQL).
 
 Skedari përmban të dhënat e klientëve, prandaj nuk ruhet në git. `npm run setup` e rikthen databazën te demoja: përdore vetëm herën e parë.
 
+## Versioni demonstrues pa server
+
+Për ta shfaqur ndërfaqen si faqe statike (p.sh. në Vercel), pa server dhe pa databazë:
+
+| Komanda | Çfarë bën |
+|---|---|
+| `npm run demo` | E ndërton dhe e hap te http://localhost:5180 |
+| `npm run demo:data` | Rikrijon të dhënat shembull te `client/src/demo/data.json`, nga një databazë e përkohshme |
+
+Vizitori zgjedh një rol dhe i sheh të gjitha faqet; ndryshimet nuk ruhen. Datat lëvizin vetë, që afatet të mbeten të sakta. Në Vercel zgjidhet `client` si Root Directory; pjesa tjetër lexohet nga `client/vercel.json`. Ndërtimi normal nuk e përmban këtë pjesë.
+
 ## Llogaritë demo
 
 Fjalëkalimi për të gjitha: `Demo2026!`

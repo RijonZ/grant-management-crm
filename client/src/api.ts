@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
+/** Versioni pa server, për publikim si faqe statike. Në ndërtimin normal kjo pjesë hiqet krejt. */
+export const DEMO = import.meta.env.MODE === "demo";
+
 async function send(path: string, method: string, body?: unknown) {
   try {
     return await fetch(`/api${path}`, {
@@ -19,6 +22,7 @@ function refreshSession() {
 
 /** Dërgon kërkesën, rinovon sesionin kur duhet dhe hedh gabim me mesazhin e serverit. */
 async function request(path: string, method: string, body?: unknown) {
+  if (DEMO) return (await import("./demo")).demoRequest(path, method, body);
   let res = await send(path, method, body);
   const needsSession = !path.startsWith("/auth/") || path === "/auth/me";
   if (res.status === 401 && needsSession && (await refreshSession())) res = await send(path, method, body);

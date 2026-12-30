@@ -18,10 +18,23 @@ Hap http://localhost:5173. Më pas mjafton `npm run dev`.
 | Komanda | Çfarë bën |
 |---|---|
 | `npm run db:seed` | **Fshin të dhënat** dhe rikthen gjendjen fillestare të demos |
+| `npm run db:save` | Ruan databazën te `databaza/grant-crm.sql` |
+| `npm run db:load` | **Zëvendëson të dhënat** me ato të skedarit; gjendja e mëparshme ruhet në të njëjtën dosje |
 | `npm test` | Teston API-në dhe kufizimet e qasjes (kërkon databazën me të dhëna demo) |
 | `npm run typecheck` | Kontrollon tipet |
 
 Portet: 5173 (ndërfaqja), 4100 (API), 5450 (PostgreSQL).
+
+## Bartja në kompjuter tjetër
+
+`npm run setup` krijon databazën, tabelat dhe të dhënat demo, prandaj për demon mjafton projekti. Për të bartur edhe të dhënat që ke shtuar vetë:
+
+1. Në kompjuterin e parë: `npm run db:save`.
+2. Në kompjuterin tjetër, brenda projektit: `npm run setup`.
+3. Kopjo skedarin te `databaza/grant-crm.sql` dhe ekzekuto `npm run db:load`.
+4. Nise me `npm run dev`.
+
+Skedari përmban të dhënat e klientëve, prandaj nuk ruhet në git. `npm run setup` e rikthen databazën te demoja: përdore vetëm herën e parë.
 
 ## Llogaritë demo
 
@@ -58,7 +71,7 @@ Rregullat janë te `server/src/domain/priority.ts`, pa AI. Pikët janë gjithmon
 | Arsyeja | Pikë bazë | Shtesa |
 |---|---|---|
 | Detyrë me vonesë | 50 | 5 për çdo ditë, deri në 25 |
-| Kërkesë e re e klientit | 45 | 5 për çdo ditë, deri në 25 |
+| Kërkesë e re ose mesazh pa përgjigje i klientit | 45 | 5 për çdo ditë, deri në 25 |
 | Aplikim i padorëzuar, afati brenda 21 ditësh | 40 | 2 për çdo ditë më afër afatit |
 | Biznes i ri pa asnjë kontakt | 30 | 4 për çdo ditë, deri në 20 |
 | Plotëson kriteret, pa aplikim | 25 | deri në 30 për afatin, 15 kur përputhet shuma |
@@ -70,10 +83,10 @@ Rregullat janë te `server/src/domain/priority.ts`, pa AI. Pikët janë gjithmon
 
 1. **Pa u kyçur:** ndrysho fjalinë në faqen e hyrjes dhe shih si ndryshojnë thirrjet.
 2. **Administratori, Sot:** shpjego pse rreshti i parë është i pari, pastaj zgjidhe dhe shih si vjen tjetri.
-3. **Bizneset:** kliko një qelizë të verdhë dhe regjistro interesimin.
+3. **Bizneset:** kliko një qelizë "Përshtatet" dhe regjistro interesimin.
 4. **Shitjet:** trego bisedat që po ftohen dhe tërhiq një biznes në fazën tjetër.
 5. **Grantet:** hap një thirrje dhe kliko një hap të sitës. Te "Shto thirrje", numri i bizneseve ndryshon ndërsa zgjedh kriteret.
-6. **Klienti** (dritare private): lëviz shumën e investimit dhe aktivizo "Qasja e partnerit". Te **partneri**, detajet hapen vetëm tani.
+6. **Klienti** (dritare private): lëviz shumën e investimit dhe aktivizo "Qasja e partnerit". Shkruaji konsulentit te biseda: mesazhi del te "Sot" i stafit. Te **partneri**, detajet hapen vetëm tani.
 7. Ndrysho statusin e një aplikimi si staf. Klienti e sheh brenda 30 sekondash.
 
 ## Çfarë mbulon
@@ -81,6 +94,11 @@ Rregullat janë te `server/src/domain/priority.ts`, pa AI. Pikët janë gjithmon
 Hyrja me role, radha e punës dhe statistikat, bizneset me importim CSV, fazat e shitjes, detyrat, grantet me përputhje sipas rregullave, portali i klientit dhe portali i partnerit.
 
 - **Njoftime** brenda aplikacionit për stafin, klientët dhe partnerët (pa email apo SMS).
+- **Rikujtime për afatet:** 21, 7 dhe 2 ditë para mbylljes, çdo klient njoftohet një herë për hap. Serveri i kontrollon në nisje dhe çdo orë.
+- **Bisedë në portal** mes klientit dhe konsulentit; mesazhet ruhen edhe në historikun e biznesit.
+- **Kontaktet e autorizuara** i menaxhon vetë klienti; çdo ndryshim ruhet në historik.
+- **Kanalet:** telefonatë, email, SMS, Viber, WhatsApp, Messenger, Instagram, LinkedIn, rrjet tjetër social dhe takim.
+- **Filtrim** sipas sektorit, komunës, madhësisë, interesimit dhe statusit.
 - **Partnerët** shtohen nga administratori, me kod referimi dhe llogari.
 - **Historik ndryshimesh** për çdo biznes: çfarë ndryshoi, nga cila vlerë në cilën dhe kur.
 - **Eksportim CSV** sipas filtrave; skedari mund të importohet përsëri.

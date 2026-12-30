@@ -11,6 +11,8 @@
     "db:up": "docker compose --env-file server/.env up -d --wait",
     "db:migrate": "npm run migrate -w server",
     "db:seed": "npm run seed -w server",
+    "db:save": "npm run db:up && node scripts/db-copy.mjs save",
+    "db:load": "npm run db:up && node scripts/db-copy.mjs load && npm exec -w server -- prisma migrate deploy",
     "test": "npm test -w server",
     "typecheck": "npm run typecheck -w server && npm run typecheck -w client",
     "build": "npm run build -w client"

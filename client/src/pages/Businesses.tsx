@@ -8,13 +8,13 @@ import { FitSheet, type Cell } from "../components/FitSheet";
 import { APPLICATION, count, daysUntil, euro, SIZE, SOURCE, STAGE, STATUS } from "../labels";
 import { isAdmin, useSession } from "../session";
 import type { Business, Grant } from "../types";
-import { Empty, ErrorText, Field, Form, Loading, Modal, PageHead, Select } from "../ui";
+import { Checks, Empty, ErrorText, Field, Form, Loading, Modal, PageHead, Select } from "../ui";
 
 type Row = Business & { cells: Cell[] };
 type Call = Pick<Grant, "id" | "title" | "deadline" | "minAmount" | "maxAmount">;
 type Data = { total: number; pageSize: number; items: Row[]; grants: Call[] };
 
-/** Një qelizë = një biznes përballë një thirrjeje. E verdha do të thotë: mundësi që askush nuk e ka prekur. */
+/** Një qelizë = një biznes përballë një thirrjeje. Ngjyra lime do të thotë: mundësi që askush nuk e ka prekur. */
 function FitCell({ cell: c, off, onClick, label }: { cell: Cell; off: boolean; onClick: () => void; label: string }) {
   const missing = c.match.checks.filter((x) => !x.ok).map((x) => x.label.toLowerCase());
   const [text, style] = c.status ? [APPLICATION[c.status], c.status === "APPROVED" ? "bg-won font-bold text-white" : c.status === "REJECTED" ? "bg-[#fde4dc] font-bold text-[#9b3420]" : "bg-night font-bold text-white"]
@@ -71,7 +71,7 @@ export function Businesses() {
         <button className="btn btn-primary" onClick={() => setModal("new")}><Plus size={16} />Shto biznes</button>
       </PageHead>
       <div className="mb-4 empty:hidden"><ErrorText>{failed}</ErrorText></div>
-      <div className="card mb-5 grid grid-cols-2 gap-2 p-3 lg:grid-cols-[2fr_1fr_1fr_1fr_1fr]">
+      <div className="card mb-5 grid grid-cols-2 gap-2 p-3 lg:grid-cols-[2fr_1fr_1fr_1fr_1fr_1fr] max-lg:[&>:last-child]:col-span-2">
         <div className="relative col-span-2 lg:col-span-1">
           <Search size={16} aria-hidden className="absolute top-3.5 left-3 text-muted" />
           <input className="input pl-9" type="search" aria-label="Kërko" placeholder="Emri, NUI, aktiviteti ose kontakti" value={text} onChange={(e) => setText(e.target.value)} />
@@ -79,6 +79,7 @@ export function Businesses() {
         {filter("sector", "Sektori", options.sectors)}
         {filter("municipality", "Komuna", options.municipalities)}
         {filter("size", "Madhësia", SIZE)}
+        {filter("interest", "Interesimi", options.interests)}
         {filter("status", "Statusi", STATUS)}
       </div>
       {error || !data ? <Loading error={error} retry={reload} /> : data.items.length === 0 ? (
@@ -125,8 +126,8 @@ export function Businesses() {
       {modal === "import" && <ImportModal onClose={() => setModal(null)} onDone={reload} />}
       {modal === "new" && (
         <Modal title="Shto biznes" onClose={() => setModal(null)}>
-          <Form submit="Ruaj biznesin" onSubmit={async (v) => {
-            const b = await api<Business>("/crm/businesses", "POST", { ...v, investmentAmount: v.investmentAmount ? Number(v.investmentAmount) : null });
+          <Form submit="Ruaj biznesin" onSubmit={async (v, f) => {
+            const b = await api<Business>("/crm/businesses", "POST", { ...v, investmentAmount: v.investmentAmount ? Number(v.investmentAmount) : null, interests: f.getAll("interests") });
             navigate(`/bizneset/${b.id}`);
           }}>
             <Field label="Emri"><input className="input" name="name" required autoFocus /></Field>
@@ -138,6 +139,7 @@ export function Businesses() {
             <Field label="Aktiviteti ekonomik" wide><input className="input" name="activity" /></Field>
             <Field label="Nevoja për investim"><input className="input" name="investmentNeed" /></Field>
             <Field label="Shuma e planifikuar (€)"><input className="input" name="investmentAmount" type="number" min={0} step={1} /></Field>
+            <Checks name="interests" title="Interesimet" options={options.interests.map((v) => [v, v])} />
           </Form>
         </Modal>
       )}

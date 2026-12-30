@@ -3,13 +3,9 @@ import { api } from "../api";
 import { SIZE } from "../labels";
 import { useSession } from "../session";
 import type { Grant } from "../types";
-import { Field, Form, Modal } from "../ui";
+import { Checks, Field, Form, Modal } from "../ui";
 
-const Checks = ({ name, title, options, selected = [] }: { name: string; title: string; options: [string, string][]; selected?: string[] }) => (
-  <fieldset className="sm:col-span-2"><legend className="mb-1 text-sm font-medium">{title} <span className="font-normal text-muted">(pa zgjedhje = të gjitha)</span></legend>
-    <div className="flex flex-wrap gap-2 text-sm">{options.map(([v, l]) => <label key={v} className="flex min-h-9 items-center gap-2 rounded-full border border-line px-3 transition has-checked:border-pen has-checked:bg-marker-soft"><input type="checkbox" name={name} value={v} defaultChecked={selected.includes(v)} className="size-4 accent-forest" />{l}</label>)}</div>
-  </fieldset>
-);
+const ALL = "pa zgjedhje = të gjitha";
 const dateInput = (v: string) => { const d = new Date(v), p = (n: number) => String(n).padStart(2, "0"); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; };
 
 type Preview = { total: number; eligible: number; amountFits: number; amountKnown: boolean };
@@ -56,9 +52,9 @@ export function GrantModal({ grant: g, onClose, onSaved }: { grant?: Grant; onCl
         <Field label="Shuma minimale (€)"><input className="input" name="minAmount" type="number" min={0} defaultValue={g?.minAmount} required /></Field>
         <Field label="Shuma maksimale (€)"><input className="input" name="maxAmount" type="number" min={1} defaultValue={g?.maxAmount} required /></Field>
         <Field label="Përshkrimi" wide><textarea className="input" name="description" rows={2} defaultValue={g?.description} /></Field>
-        <Checks name="sectors" title="Sektorët" options={options.sectors.map((s) => [s, s])} selected={g?.sectors} />
-        <Checks name="sizes" title="Madhësia" options={Object.entries(SIZE)} selected={g?.sizes} />
-        <Checks name="municipalities" title="Komunat" options={options.municipalities.map((s) => [s, s])} selected={g?.municipalities} />
+        <Checks name="sectors" title="Sektorët" note={ALL} options={options.sectors.map((s) => [s, s])} selected={g?.sectors} />
+        <Checks name="sizes" title="Madhësia" note={ALL} options={Object.entries(SIZE)} selected={g?.sizes} />
+        <Checks name="municipalities" title="Komunat" note={ALL} options={options.municipalities.map((s) => [s, s])} selected={g?.municipalities} />
         </Catch>
       </Form>
     </Modal>

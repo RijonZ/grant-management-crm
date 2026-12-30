@@ -8,24 +8,25 @@ import { ErrorText, Modal } from "../ui";
 const plain = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").trim().toLowerCase();
 const HEADERS: Record<string, string> = {
   emri: "name", "emri i biznesit": "name", biznesi: "name", nui: "nui", "numri unik identifikues": "nui", sektori: "sector",
-  komuna: "municipality", aktiviteti: "activity", "aktiviteti ekonomik": "activity", madhesia: "size",
+  komuna: "municipality", aktiviteti: "activity", "aktiviteti ekonomik": "activity", madhesia: "size", interesimet: "interests", interesimi: "interests",
 };
 type Row = Record<string, string>;
 type Result = { created: number; updated: number; errors: { row: number; message: string }[] };
-const COLUMNS = [["name", "Emri"], ["nui", "NUI"], ["sector", "Sektori"], ["municipality", "Komuna"], ["size", "Madhësia"]];
+const COLUMNS = [["name", "Emri"], ["nui", "NUI"], ["sector", "Sektori"], ["municipality", "Komuna"], ["size", "Madhësia"]] as const;
+type Ready = Record<(typeof COLUMNS)[number][0], string> & { interests?: string[] };
 
 export function ImportModal({ onClose, onDone }: { onClose: () => void; onDone: () => void }) {
   const { options } = useSession();
-  const [rows, setRows] = useState<Row[]>([]);
+  const [rows, setRows] = useState<Ready[]>([]);
   const [result, setResult] = useState<Result | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
   /** Pranon shkrim pa ë/ç dhe shkronja të mëdha/vogla, p.sh. "bujqesi" → "Bujqësi". */
-  const normalize = (row: Row): Row => {
+  const normalize = ({ interests, ...row }: Row): Ready => {
     const pick = (list: string[], v = "") => list.find((o) => plain(o) === plain(v)) ?? v;
     const size = Object.entries(SIZE).find(([k, l]) => plain(l) === plain(row.size ?? "") || k === row.size?.toUpperCase());
-    return { ...row, name: row.name?.trim(), nui: row.nui?.trim(), sector: pick(options.sectors, row.sector), municipality: pick(options.municipalities, row.municipality), size: size?.[0] ?? row.size };
+    return { ...row, ...(interests !== undefined && { interests: interests.split(/[;,]/).map((v) => v.trim()).filter(Boolean).map((v) => pick(options.interests, v)) }), name: row.name?.trim(), nui: row.nui?.trim(), sector: pick(options.sectors, row.sector), municipality: pick(options.municipalities, row.municipality), size: size?.[0] ?? row.size };
   };
 
   function read(file?: File) {
@@ -59,6 +60,7 @@ export function ImportModal({ onClose, onDone }: { onClose: () => void; onDone: 
       ) : (
         <div className="space-y-4 text-sm">
           <p className="text-muted">Bizneset lidhen sipas NUI: të rejat shtohen, ekzistueset përditësohen pa ndryshuar fazën e shitjes. <a className="link" href="/biznese-shembull.csv" download>Shkarko shembullin</a></p>
+          <p className="text-muted">Kolona "Interesimet" është opsionale. Disa vlera ndahen me pikëpresje: {options.interests.join("; ")}.</p>
           <input type="file" accept=".csv,text/csv" aria-label="Skedari CSV" className="block w-full file:mr-3 rounded-xl border-2 border-dashed border-[#b9cbbf] bg-field p-4 file:rounded-xl file:border-0 file:bg-forest file:px-4 file:py-2.5 file:font-semibold file:text-white" onChange={(e) => read(e.target.files?.[0])} />
           <ErrorText>{error}</ErrorText>
           {rows.length > 0 && (

@@ -1,26 +1,28 @@
-import { CalendarDays, Mail, MessageCircle, MessageSquareText, Phone, Plus, Settings2, Share2, StickyNote, type LucideIcon } from "lucide-react";
+import { CalendarDays, Facebook, Instagram, Linkedin, Mail, MessageCircle, MessageSquareText, MessagesSquare, Phone, Plus, Settings2, Share2, StickyNote, type LucideIcon } from "lucide-react";
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { api, useApi } from "../api";
+import { Chat } from "../components/Chat";
+import { ContactModal } from "../components/ContactModal";
 import { SectorMark } from "../components/Marks";
 import { River } from "../components/River";
 import { Scene } from "../components/Scene";
 import { TaskModal } from "../components/TaskModal";
 import { TaskLine } from "../components/TaskLine";
-import { CHANNEL, count, date, daysUntil, euro, REQUEST, SIZE, SOURCE, STAGE, STATUS, time } from "../labels";
+import { ACTIVITY, CHANNEL, count, date, daysUntil, euro, REQUEST, SIZE, SOURCE, STAGE, STATUS, time } from "../labels";
 import { useSession } from "../session";
-import type { Business, Match, Person, ServiceRequest, Task } from "../types";
-import { Badge, Deadline, Empty, ErrorText, Field, Form, Loading, MatchChecks, Modal, Section, Select, Status, Track } from "../ui";
+import type { Business, Contact, Match, Person, ServiceRequest, Task } from "../types";
+import { Badge, Checks, Deadline, Empty, ErrorText, Field, Form, Loading, MatchChecks, Modal, Section, Select, Status, Track } from "../ui";
 
 type Detail = Business & {
-  contacts: { id: number; name: string; position: string; phone: string; email: string }[];
+  contacts: Contact[];
   activities: { id: number; type: string; summary: string; createdAt: string; user: Person | null }[];
   tasks: Task[]; requests: ServiceRequest[];
   applications: { id: number; status: string; grant: { id: number; title: string; deadline: string } }[];
   matches: { id: number; title: string; deadline: string; match: Match }[];
 };
 
-const ICON: Record<string, LucideIcon> = { CALL: Phone, EMAIL: Mail, SMS: MessageSquareText, VIBER: MessageCircle, WHATSAPP: MessageCircle, SOCIAL: Share2, MEETING: CalendarDays, NOTE: StickyNote };
+const ICON: Record<string, LucideIcon> = { CALL: Phone, EMAIL: Mail, SMS: MessageSquareText, VIBER: MessageCircle, WHATSAPP: MessageCircle, MESSENGER: Facebook, INSTAGRAM: Instagram, LINKEDIN: Linkedin, PORTAL: MessagesSquare, SOCIAL: Share2, MEETING: CalendarDays, NOTE: StickyNote };
 
 export function BusinessDetail() {
   const { id } = useParams();
@@ -62,7 +64,7 @@ export function BusinessDetail() {
       </div>
       <div className="mb-4 empty:hidden"><ErrorText>{failed || error}</ErrorText></div>
       <div className="card mb-5 p-5 sm:p-6"><River rows={[
-        { name: "Bisedat", moments: b.activities.filter((a) => a.type !== "SYSTEM").map((a) => ({ at: a.createdAt, label: `${CHANNEL[a.type]}: ${a.summary}` })) },
+        { name: "Bisedat", moments: b.activities.filter((a) => a.type !== "SYSTEM").map((a) => ({ at: a.createdAt, label: `${ACTIVITY[a.type]}: ${a.summary}` })) },
         { name: "Detyrat", moments: b.tasks.map((t) => ({ at: t.dueAt, label: `${t.title}${t.done ? " (e kryer)" : ""}` })) },
         { name: "Afatet", moments: [...b.applications.map((a) => ({ at: a.grant.deadline, label: `Afati i aplikimit: ${a.grant.title}`, strong: true })), ...openCalls.map((g) => ({ at: g.deadline, label: `Mund të aplikojë: ${g.title}` }))] },
       ]} /></div>
@@ -91,18 +93,20 @@ export function BusinessDetail() {
                 <li key={a.id} className="group relative flex gap-4 pb-6 text-sm last:pb-0">
                   <span aria-hidden className="absolute top-8 bottom-0 left-4 w-px bg-line group-last:hidden" />
                   <span aria-hidden className={`grid size-8 shrink-0 place-items-center ${a.type === "SYSTEM" ? "rounded-full bg-field text-muted" : "rounded-full bg-[#d9f0e3] text-[#0f5f42]"}`}><Icon size={15} /></span>
-                  <span className="min-w-0 flex-1"><span className="float-right ml-3 text-muted">{date(a.createdAt)}, {time(a.createdAt)}</span>{a.type === "SYSTEM" ? <span className="text-muted">{a.summary}{a.user && ` (${a.user.name})`}</span> : <><b className="font-semibold">{CHANNEL[a.type]}</b>{a.user && <span className="text-muted">, {a.user.name}</span>}<span className="block">{a.summary}</span></>}</span>
+                  <span className="min-w-0 flex-1"><span className="float-right ml-3 text-muted">{date(a.createdAt)}, {time(a.createdAt)}</span>{a.type === "SYSTEM" ? <span className="text-muted">{a.summary}{a.user && ` (${a.user.name})`}</span> : <><b className="font-semibold">{ACTIVITY[a.type]}</b>{a.user && <span className="text-muted">, {a.user.name}</span>}<span className="block">{a.summary}</span></>}</span>
                 </li>
               ); })}
             </ol>
           </Section>
         </div>
         <div className="space-y-5">
+          <Chat title="Biseda me klientin" path={`/crm/businesses/${b.id}/messages`} onSent={reload} />
           <Section title="Profili" action={<button className="link text-sm" onClick={() => setModal("edit")}>Ndrysho</button>}>
             <dl className="grid grid-cols-[8rem_1fr] gap-y-2 text-sm [&_dt]:text-muted">
               <dt>Sektori</dt><dd>{b.sector}</dd><dt>Aktiviteti</dt><dd>{b.activity || "–"}</dd><dt>Madhësia</dt><dd>{SIZE[b.size]}</dd>
               <dt>Burimi</dt><dd>{SOURCE[b.source]}{b.referredBy && `: ${b.referredBy.name}`}</dd>
               <dt>Nevoja</dt><dd>{b.investmentNeed || "–"}</dd><dt>Investimi</dt><dd>{euro(b.investmentAmount)}</dd>
+              <dt>Interesimet</dt><dd>{b.interests.join(", ") || "–"}</dd>
             </dl>
           </Section>
           <Section title="Kontaktet" action={add("Shto", "contact")}>
@@ -121,12 +125,9 @@ export function BusinessDetail() {
         </div>
       </div>
       {modal === "task" && <TaskModal business={b} onClose={close} onDone={reload} />}
-      {modal === "contact" && <Modal title="Shto kontakt" onClose={close}><Form submit="Ruaj kontaktin" onSubmit={async (v) => { await api(`/crm/businesses/${b.id}/contacts`, "POST", v); close(); await reload(); }}>
-        <Field label="Emri"><input className="input" name="name" required autoFocus /></Field><Field label="Pozita"><input className="input" name="position" /></Field>
-        <Field label="Telefoni"><input className="input" name="phone" type="tel" /></Field><Field label="Email"><input className="input" name="email" type="email" /></Field>
-      </Form></Modal>}
-      {modal === "edit" && <Modal title="Ndrysho profilin" onClose={close}><Form submit="Ruaj ndryshimet" onSubmit={async (v) => {
-        await api(`/crm/businesses/${b.id}`, "PATCH", { ...v, investmentAmount: v.investmentAmount ? Number(v.investmentAmount) : null, unsubscribed: v.unsubscribed === "on" });
+      {modal === "contact" && <ContactModal path={`/crm/businesses/${b.id}/contacts`} onClose={close} onDone={reload} />}
+      {modal === "edit" && <Modal title="Ndrysho profilin" onClose={close}><Form submit="Ruaj ndryshimet" onSubmit={async (v, f) => {
+        await api(`/crm/businesses/${b.id}`, "PATCH", { ...v, investmentAmount: v.investmentAmount ? Number(v.investmentAmount) : null, unsubscribed: v.unsubscribed === "on", interests: f.getAll("interests") });
         close(); await reload();
       }}>
         <Field label="Emri"><input className="input" name="name" defaultValue={b.name} required /></Field>
@@ -138,6 +139,7 @@ export function BusinessDetail() {
         <Field label="Aktiviteti ekonomik" wide><input className="input" name="activity" defaultValue={b.activity} /></Field>
         <Field label="Nevoja për investim"><input className="input" name="investmentNeed" defaultValue={b.investmentNeed} /></Field>
         <Field label="Shuma e planifikuar (€)"><input className="input" name="investmentAmount" type="number" min={0} defaultValue={b.investmentAmount ?? ""} /></Field>
+        <Checks name="interests" title="Interesimet" options={options.interests.map((v) => [v, v])} selected={b.interests} />
         <label className="flex items-center gap-2 text-sm sm:col-span-2"><input type="checkbox" name="unsubscribed" defaultChecked={b.unsubscribed} className="size-4 accent-forest" />Biznesi nuk dëshiron komunikim marketingu</label>
       </Form></Modal>}
     </>

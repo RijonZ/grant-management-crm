@@ -70,6 +70,12 @@ export function Select({ options, placeholder, onChange, label, className = "inp
   );
 }
 
+export const Checks = ({ name, title, note, options, selected = [] }: { name: string; title: string; note?: string; options: [string, string][]; selected?: string[] }) => (
+  <fieldset className="sm:col-span-2"><legend className="mb-1 text-sm font-semibold">{title}{note && <span className="font-normal text-muted"> ({note})</span>}</legend>
+    <div className="flex flex-wrap gap-2 text-sm">{options.map(([v, l]) => <label key={v} className="flex min-h-9 items-center gap-2 rounded-full border border-line px-3 transition has-checked:border-pen has-checked:bg-marker-soft"><input type="checkbox" name={name} value={v} defaultChecked={selected.includes(v)} className="size-4 accent-forest" />{l}</label>)}</div>
+  </fieldset>
+);
+
 /** Fletë anësore: faqja poshtë mbetet e dukshme, që konteksti të mos humbasë. */
 export function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);

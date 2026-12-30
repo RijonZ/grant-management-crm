@@ -1,4 +1,4 @@
-import { ArrowRight, Building2, CalendarClock, FileText, HandCoins, MessageCircle, MessageSquareText, Percent, Phone, Send, UserPlus, Wallet, type LucideIcon } from "lucide-react";
+import { ArrowRight, Building2, CalendarClock, FileText, HandCoins, MessageCircle, MessageSquareText, MessagesSquare, Percent, Phone, Send, UserPlus, Wallet, type LucideIcon } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { api, useApi } from "../api";
@@ -12,7 +12,7 @@ import type { Person } from "../types";
 import { Deadline, Empty, ErrorText, Form, Loading, PageHead, Section, Select } from "../ui";
 
 type Action = {
-  key: string; kind: "TASK" | "APPLICATION" | "REQUEST" | "OPPORTUNITY" | "FIRST_CONTACT" | "SILENCE"; title: string; detail: string; score: number;
+  key: string; kind: "TASK" | "APPLICATION" | "REQUEST" | "MESSAGE" | "OPPORTUNITY" | "FIRST_CONTACT" | "SILENCE"; title: string; detail: string; score: number;
   why: { label: string; points: number }[]; also: string[]; refId: number | null; business: Person | null; contact: { name: string; phone: string } | null;
 };
 type Data = { queue: Action[]; untapped: { count: number; investment: number }; nextDeadline: { id: number; title: string; deadline: string } | null };
@@ -29,7 +29,7 @@ const RESOLVE: Partial<Record<Action["kind"], [label: string, run: (a: Action) =
   OPPORTUNITY: ["Regjistro interesimin", (a) => api(`/crm/grants/${a.refId}/applications/${a.business!.id}`, "PUT", { status: "INTERESTED" })],
 };
 const KIND: Record<Action["kind"], [LucideIcon, string, string]> = {
-  TASK: [CalendarClock, "bg-[#fde4dc] text-[#a13f26]", "Detyrë me vonesë"], APPLICATION: [Send, "bg-[#dcebfb] text-[#1d5a91]", "Aplikim për dorëzim"], REQUEST: [MessageSquareText, "bg-[#e8e5fa] text-[#50449c]", "Kërkesë nga klienti"],
+  TASK: [CalendarClock, "bg-[#fde4dc] text-[#a13f26]", "Detyrë me vonesë"], APPLICATION: [Send, "bg-[#dcebfb] text-[#1d5a91]", "Aplikim për dorëzim"], REQUEST: [MessageSquareText, "bg-[#e8e5fa] text-[#50449c]", "Kërkesë nga klienti"], MESSAGE: [MessagesSquare, "bg-[#e8e5fa] text-[#50449c]", "Mesazh nga klienti"],
   OPPORTUNITY: [HandCoins, "bg-[#e3f4cf] text-[#41691a]", "Mundësi për grant"], FIRST_CONTACT: [UserPlus, "bg-[#d5f2ea] text-[#0d6656]", "Kontakt i parë"], SILENCE: [MessageCircle, "bg-[#ffeec5] text-[#805400]", "Bisedë e ndalur"],
 };
 const CAN_WAIT = ["OPPORTUNITY", "FIRST_CONTACT", "SILENCE"];
@@ -98,7 +98,7 @@ function Focus({ action: a, first, onDone }: { action: Action; first: boolean; o
     const due = new Date(); due.setDate(due.getDate() + 3); due.setHours(10, 0, 0, 0);
     return api("/crm/tasks", "POST", { title: a.title.slice(0, 160), type: "FOLLOW_UP", dueAt: due.toISOString(), assigneeId: user.id, businessId: a.business!.id });
   };
-  const [Icon, tint, kind] = KIND[a.kind];
+  const [Icon, tint, kind] = KIND[a.kind], reply = a.kind === "MESSAGE";
   const who = a.business?.name ?? "Punë e brendshme";
   return (
     <article className="card min-w-0 overflow-hidden">
@@ -119,7 +119,10 @@ function Focus({ action: a, first, onDone }: { action: Action; first: boolean; o
         {CAN_WAIT.includes(a.kind) && <button className="btn btn-quiet" disabled={busy} onClick={() => run(`U shty për tri ditë: ${who}. E gjen te Java.`, postpone)}>Shtyje tri ditë</button>}
       </div>
       <div className="mt-3 empty:hidden"><ErrorText>{error}</ErrorText></div>
-      {talking && a.business && <div className="mt-5 rounded-2xl bg-field p-4"><Form submit="Ruaj bisedën" className="grid gap-3 sm:grid-cols-[10rem_1fr]" onSubmit={async (v) => { await api(`/crm/businesses/${a.business!.id}/activities`, "POST", v); await onDone(`Biseda u ruajt në historikun e ${who}.`); }}>
+      {reply && <div className="mt-5 rounded-2xl bg-field p-4"><Form submit="Dërgo përgjigjen" className="grid" onSubmit={async (v) => { await api(`/crm/businesses/${a.business!.id}/messages`, "POST", v); await onDone(`Përgjigjja iu dërgua klientit: ${who}.`); }}>
+        <textarea className="input" name="text" rows={3} maxLength={1000} aria-label="Përgjigjja" placeholder="Shkruaj përgjigjen" required />
+      </Form></div>}
+      {talking && !reply && a.business && <div className="mt-5 rounded-2xl bg-field p-4"><Form submit="Ruaj bisedën" className="grid gap-3 sm:grid-cols-[10rem_1fr]" onSubmit={async (v) => { await api(`/crm/businesses/${a.business!.id}/activities`, "POST", v); await onDone(`Biseda u ruajt në historikun e ${who}.`); }}>
         <Select label="Kanali" name="type" options={CHANNEL} /><input className="input" name="summary" aria-label="Përmbledhja" placeholder="Çfarë u tha?" required minLength={2} />
       </Form></div>}
       <div className="mt-7 border-t border-line pt-5 text-sm">

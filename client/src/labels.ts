@@ -4,7 +4,9 @@ export const SIZE: Labels = { MICRO: "Mikro", SMALL: "I vogël", MEDIUM: "I mes�
 export const STATUS: Labels = { POTENTIAL: "Potencial", ACTIVE: "Aktiv", INACTIVE: "Joaktiv" };
 export const STAGE: Labels = { NEW: "I ri", CONTACTED: "Kontaktuar", MEETING: "Takim", OFFER: "Ofertë", CONTRACTED: "Kontraktuar", LOST: "Humbur" };
 export const SOURCE: Labels = { PARTNER: "Partner", PHONE: "Telefonatë", SMS: "SMS", SOCIAL: "Rrjete sociale", CAMPAIGN: "Fushatë", RECOMMENDATION: "Rekomandim", IMPORT: "Importim", WEB: "Portali" };
-export const CHANNEL: Labels = { CALL: "Telefonatë", EMAIL: "Email", SMS: "SMS", VIBER: "Viber", WHATSAPP: "WhatsApp", SOCIAL: "Rrjete sociale", MEETING: "Takim", NOTE: "Shënim" };
+export const CHANNEL: Labels = { CALL: "Telefonatë", EMAIL: "Email", SMS: "SMS", VIBER: "Viber", WHATSAPP: "WhatsApp", MESSENGER: "Messenger", INSTAGRAM: "Instagram", LINKEDIN: "LinkedIn", SOCIAL: "Rrjet tjetër social", MEETING: "Takim", NOTE: "Shënim" };
+/** Emri i çdo aktiviteti. Mesazhet e portalit ruhen vetvetiu, prandaj nuk zgjidhen te CHANNEL. */
+export const ACTIVITY: Labels = { ...CHANNEL, PORTAL: "Portali" };
 export const TASK: Labels = { TASK: "Detyrë", MEETING: "Takim", FOLLOW_UP: "Ndjekje" };
 export const APPLICATION: Labels = { INTERESTED: "I interesuar", PREPARING: "Në përgatitje", SUBMITTED: "Dorëzuar", APPROVED: "Aprovuar", REJECTED: "Refuzuar" };
 export const REQUEST: Labels = { NEW: "E re", IN_PROGRESS: "Në proces", DONE: "Përfunduar" };

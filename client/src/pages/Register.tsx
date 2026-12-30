@@ -3,7 +3,7 @@ import { api } from "../api";
 import { Logo } from "../components/Logo";
 import { SIZE } from "../labels";
 import type { Options } from "../types";
-import { Field, Form, PageHead, Select } from "../ui";
+import { Checks, Field, Form, PageHead, Select } from "../ui";
 
 export function Register({ options, onDone }: { options: Options; onDone: () => Promise<void> }) {
   const [params] = useSearchParams();
@@ -13,8 +13,8 @@ export function Register({ options, onDone }: { options: Options; onDone: () => 
       <Logo />
       <div className="mt-6"><PageHead art="farm" title="Regjistro biznesin" sub="Pas regjistrimit i sheh menjëherë grantet që i përshtaten biznesit tënd." /></div>
       <div className="card p-5 sm:p-8">
-        <Form submit="Krijo llogarinë" onSubmit={async (v) => {
-          await api("/auth/register", "POST", { ...v, code: v.code || undefined });
+        <Form submit="Krijo llogarinë" onSubmit={async (v, f) => {
+          await api("/auth/register", "POST", { ...v, code: v.code || undefined, interests: f.getAll("interests") });
           navigate("/", { replace: true });
           await onDone();
         }}>
@@ -28,6 +28,7 @@ export function Register({ options, onDone }: { options: Options; onDone: () => 
           <Field label="Email"><input className="input" name="email" type="email" autoComplete="email" required /></Field>
           <Field label="Fjalëkalimi" hint="Së paku 8 karaktere"><input className="input" name="password" type="password" minLength={8} autoComplete="new-password" required /></Field>
           <Field label="Kodi i referimit" hint="Nëse të ka ftuar një partner"><input className="input" name="code" defaultValue={params.get("ref") ?? ""} /></Field>
+          <Checks name="interests" title="Çfarë të intereson?" note="mund ta ndryshosh më vonë" options={options.interests.map((v) => [v, v])} />
         </Form>
       </div>
       <p className="mt-4 text-sm"><Link className="link" to="/">Kthehu te kyçja</Link></p>

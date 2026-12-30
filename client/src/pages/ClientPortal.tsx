@@ -1,15 +1,18 @@
+import { Mail, Pencil, Phone, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { api, useApi } from "../api";
 import { useOnNotification } from "../components/Bell";
+import { Chat } from "../components/Chat";
+import { ContactModal } from "../components/ContactModal";
 import { MoneyScale } from "../components/MoneyScale";
 import { APPLICATION, count, date, daysUntil, euro, REQUEST, SIZE } from "../labels";
 import { useSession } from "../session";
-import type { Business, Grant, Match, ServiceRequest } from "../types";
-import { Deadline, Empty, ErrorText, Field, Form, Loading, MatchChecks, Modal, PageHead, Section, Select, Status, Track } from "../ui";
+import type { Business, Contact, Grant, Match, ServiceRequest } from "../types";
+import { Checks, Deadline, Empty, ErrorText, Field, Form, Loading, MatchChecks, Modal, PageHead, Section, Select, Status, Track } from "../ui";
 
 type Data = {
   business: Business & { shareWithPartner: boolean; owner: { name: string; email: string } | null };
-  grants: (Grant & { match: Match })[]; requests: ServiceRequest[];
+  grants: (Grant & { match: Match })[]; requests: ServiceRequest[]; contacts: Contact[];
   applications: { id: number; grantId: number; status: string; updatedAt: string; grant: { title: string; institution: string; deadline: string } }[];
 };
 
@@ -18,9 +21,10 @@ export function ClientPortal() {
   const { data, error, reload } = useApi<Data>("/client/overview");
   useOnNotification(reload);
   const [editing, setEditing] = useState(false);
+  const [contact, setContact] = useState<Contact | "new" | null>(null);
   const [failed, setFailed] = useState("");
   if (!data) return <Loading error={error} retry={reload} />;
-  const { business: b, grants, applications, requests } = data;
+  const { business: b, grants, applications, requests, contacts } = data;
   const run = async (path: string, method: string, body?: unknown) => {
     setFailed("");
     try { await api(path, method, body); } catch (e) { setFailed((e as Error).message); }
@@ -50,16 +54,25 @@ export function ClientPortal() {
                 <button className="btn btn-primary mt-4" onClick={() => run(`/client/grants/${g.id}/interest`, "POST")}>Jam i interesuar</button></li>
             ))}</ul> : <Empty>Nuk ka thirrje të tjera të hapura për profilin tënd.</Empty>}
           </Section>
-        </div>
-        <div className="space-y-5">
           <Section title="Kërko një shërbim">
             <Form reset submit="Dërgo kërkesën" className="grid gap-3" onSubmit={async (v) => { await api("/client/requests", "POST", v); await reload(); }}>
               <Field label="Shërbimi"><Select name="service" options={options.services} /></Field><Field label="Përshkrimi"><textarea className="input" name="message" rows={3} minLength={5} required /></Field>
             </Form>
             {requests.length > 0 && <ul className="mt-5 divide-y divide-line border-t border-line">{requests.map((r) => <li key={r.id} className="flex items-start justify-between gap-3 py-3 text-sm last:pb-0"><span><span className="block font-medium">{r.service}</span><span className="text-muted">{r.message}</span></span><Status value={r.status} labels={REQUEST} /></li>)}</ul>}
           </Section>
+        </div>
+        <div className="space-y-5">
+          <Chat client title="Biseda me konsulentin" path="/client/messages" />
           <Section title="Profili i biznesit" action={<button className="link text-sm" onClick={() => setEditing(true)}>Ndrysho</button>}>
-            <dl className="grid grid-cols-[7rem_1fr] gap-y-2 text-sm [&_dt]:text-muted"><dt>Aktiviteti</dt><dd>{b.activity || "–"}</dd><dt>Madhësia</dt><dd>{SIZE[b.size]}</dd><dt>Nevoja</dt><dd>{b.investmentNeed || "–"}</dd><dt>Investimi</dt><dd>{euro(b.investmentAmount)}</dd><dt>Konsulenti</dt><dd>{b.owner ? <a className="link" href={`mailto:${b.owner.email}`}>{b.owner.name}</a> : "Do të caktohet së shpejti"}</dd></dl>
+            <dl className="grid grid-cols-[7rem_1fr] gap-y-2 text-sm [&_dt]:text-muted"><dt>Aktiviteti</dt><dd>{b.activity || "–"}</dd><dt>Madhësia</dt><dd>{SIZE[b.size]}</dd><dt>Nevoja</dt><dd>{b.investmentNeed || "–"}</dd><dt>Investimi</dt><dd>{euro(b.investmentAmount)}</dd><dt>Interesimet</dt><dd>{b.interests.join(", ") || "–"}</dd><dt>Konsulenti</dt><dd>{b.owner ? <a className="link" href={`mailto:${b.owner.email}`}>{b.owner.name}</a> : "Do të caktohet së shpejti"}</dd></dl>
+          </Section>
+          <Section title="Kontaktet e autorizuara" action={<button className="link flex items-center gap-1 text-sm" onClick={() => setContact("new")}><Plus size={15} aria-hidden />Shto</button>}>
+            {contacts.length ? <ul className="divide-y divide-line text-sm">{contacts.map((c) => (
+              <li key={c.id} className="flex items-start justify-between gap-3 py-3 first:pt-0 last:pb-0"><div className="min-w-0"><p className="font-semibold">{c.name}{c.position && <span className="font-normal text-muted">, {c.position}</span>}</p>
+                {c.phone && <p className="mt-1 flex items-center gap-2 text-muted"><Phone size={14} aria-hidden />{c.phone}</p>}{c.email && <p className="mt-1 flex items-center gap-2 break-all text-muted"><Mail size={14} aria-hidden className="shrink-0" />{c.email}</p>}</div>
+                <div className="flex shrink-0"><button className="grid size-10 place-items-center rounded-full transition hover:bg-field" aria-label={`Ndrysho kontaktin ${c.name}`} title="Ndrysho" onClick={() => setContact(c)}><Pencil size={16} aria-hidden /></button>
+                  {contacts.length > 1 && <button className="grid size-10 place-items-center rounded-full text-late transition hover:bg-field" aria-label={`Hiq kontaktin ${c.name}`} title="Hiq" onClick={() => { if (window.confirm(`Ta heqim kontaktin ${c.name}?`)) void run(`/client/contacts/${c.id}`, "DELETE"); }}><Trash2 size={16} aria-hidden /></button>}</div></li>
+            ))}</ul> : <Empty>Shto personin që duhet të kontaktojë konsulenti.</Empty>}
           </Section>
           {b.referredBy && <Section title="Qasja e partnerit">
             <label className="flex items-start gap-3 text-sm"><input type="checkbox" checked={b.shareWithPartner} className="mt-0.5 size-5 shrink-0 accent-forest" onChange={(e) => run("/client/profile", "PATCH", { shareWithPartner: e.target.checked })} />
@@ -67,9 +80,11 @@ export function ClientPortal() {
           </Section>}
         </div>
       </div>
-      {editing && <Modal title="Ndrysho profilin" onClose={() => setEditing(false)}><Form submit="Ruaj ndryshimet" className="grid gap-4" onSubmit={async (v) => { await api("/client/profile", "PATCH", { ...v, investmentAmount: v.investmentAmount ? Number(v.investmentAmount) : null }); setEditing(false); await reload(); }}>
+      {editing && <Modal title="Ndrysho profilin" onClose={() => setEditing(false)}><Form submit="Ruaj ndryshimet" className="grid gap-4" onSubmit={async (v, f) => { await api("/client/profile", "PATCH", { ...v, investmentAmount: v.investmentAmount ? Number(v.investmentAmount) : null, interests: f.getAll("interests") }); setEditing(false); await reload(); }}>
         <Field label="Aktiviteti ekonomik"><input className="input" name="activity" defaultValue={b.activity} /></Field><Field label="Nevoja për investim"><input className="input" name="investmentNeed" defaultValue={b.investmentNeed} /></Field><Field label="Shuma e planifikuar (€)"><input className="input" name="investmentAmount" type="number" min={0} defaultValue={b.investmentAmount ?? ""} /></Field>
+        <Checks name="interests" title="Interesimet" options={options.interests.map((v) => [v, v])} selected={b.interests} />
       </Form></Modal>}
+      {contact && <ContactModal path="/client/contacts" contact={contact === "new" ? undefined : contact} onClose={() => setContact(null)} onDone={reload} />}
     </>
   );
 }
